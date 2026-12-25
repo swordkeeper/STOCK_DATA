@@ -46,13 +46,14 @@ export function sqliteStore(root, id, readOnly = false) {
         throw err
       }
     },
-    read({ key, history = false, limit = 50 } = {}) {
+    read({ key, history = false, limit = 50, byKey = false } = {}) {
       if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw Error('limit 范围为 1 至 500')
       const filters = []
       if (!history) filters.push('current=1')
       if (key !== undefined) filters.push('key=?')
       const where = filters.length ? ' WHERE ' + filters.join(' AND ') : ''
-      return db.prepare('SELECT * FROM records' + where + ' ORDER BY revision DESC LIMIT ?')
+      const order = byKey ? 'key DESC, revision DESC' : 'revision DESC'
+      return db.prepare('SELECT * FROM records' + where + ' ORDER BY ' + order + ' LIMIT ?')
         .all(...(key === undefined ? [] : [key]), limit)
         .map(row => ({ ...row, payload: JSON.parse(row.payload) }))
     },

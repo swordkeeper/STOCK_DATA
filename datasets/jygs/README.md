@@ -2,22 +2,44 @@
 
 来自桌面迁移包的项目级 [jygs Skill](../../.agents/skills/jygs/SKILL.md)。只处理[韭研公社异动栏目](https://www.jiuyangongshe.com/action)按日期发布的分类与个股解析。保留 ST。网页支持当日全文检索，未实现全站文章搜索。
 
-## 仅在网页确认后保存
+## API 和 MCP
 
-双击[打开韭研公社.cmd](../../打开韭研公社.cmd)启动本机页面，关闭命令窗口或按 Ctrl+C 停止。打开网页、浏览本地数据和检查状态都不会访问上游。也可双击[离线复盘网页](../../data/jygs/output/index.html)只读浏览。
+[系统接口文档](../../docs/access.md)包含接入步骤、请求格式、错误码和示例。[全部数据集](../README.md)列出可用接口。
 
-- [metadata.json](../../data/jygs/metadata.json) 根据 SQLite 当前版本生成。first、latest、days、stocks、dates、gaps、last_write 表示起止日、交易日数、个股记录数、已存日期、区间内缺日和最后实际入库时间（UTC）。旧 plan.json 与 progress.json 仅是首次采集历史，不再使用。
-- 按上海时间 16 点及交易日历估算最近应有日期，不代表供应商已经发布。若有新增日期，点“更新至最新”并确认后再联网。仅补最新节点之后的日期。选日历中的空白交易日可单独临时查询或确认补采。校验通过的数据才保存，遇网站限额停止，不安排后续任务。
-- 交易日历依据上交所 [2026 年](https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml)与 [2027 年](https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml)公告。没有定时任务。
-- 其他软件使用[查询接口](../../docs/access.md)。命令行 status 和 read 仅查本地，lookup 未命中才联网，不会写入业务数据。
+| 目的 | HTTP GET | MCP 工具和参数 |
+| --- | --- | --- |
+| 查历史 | /datasets/jygs/lookup?date=2026-12-24 | jygs_lookup `{"date":"2026-12-24"}` |
+| 只查 AI 实时快照 | /datasets/jygs/live | jygs_live `{}` |
+| 查今天 | /datasets/jygs/lookup?date=today | jygs_lookup `{"date":"today"}` |
+| 查库范围 | /datasets/jygs/status | jygs_status `{}` |
+
+HTTP 服务由 `node src/cli.js serve` 在 127.0.0.1:8787 启动。双击[打开韭研公社.cmd](../../打开韭研公社.cmd)可在 127.0.0.1:8788 同时使用网页和 API。关闭窗口或按 Ctrl+C 停止。直接打开[本地 HTML](../../data/jygs/output/index.html)可离线浏览已保存数据，查询缺失日期和今日快照需本机网页服务运行。MCP 通过 [stdio 配置](../../.mcp.json)启动 [src/mcp.js](../../src/mcp.js)，无需 HTTP 服务。
+
+## 日期与保存规则
+
+查询结果包含 source、phase、persisted 和 payload。source 为 sqlite 或 online，payload 内有 date、groups、stocks。网页点击“查询今日”或日历中的日期即可查询。只打开页面不触发采集。
+
+- **历史日期**始终先读库。缺失才查网站，通过校验后按日期保存并返回。回填旧日不会让最新节点倒退。
+- **仅查询今天**按北京时间分段。09:30 前返回未开盘。09:30 至 15:30 之间每次请求都实时查询，午休同样不入库。phase 为 intraday、lunch 或 after_hours，persisted 为 false。即使查询跨过收盘时间也不保存。
+- **15:30 起**先读库，缺失则重新查询，校验通过才入库。不会把之前的盘中快照转存为收盘版本。网站无数据返回 404，查阅额度用尽返回 429。
+- 批量更新仍需网页确认，仅涵盖交易已全部结束的日期，不设定时任务。交易日历依据上交所 [2026 年](https://www.sse.com.cn/disclosure/announcement/general/c/c_20251222_10802507.shtml)与 [2027 年](https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml)公告。更早的工作日可按日查询，内置日历之外的缺口未统计。
+- [元数据](../../data/jygs/metadata.json)来自[专属 SQLite](../../data/jygs/jygs.sqlite)。first、latest、days、stocks、dates、gaps、last_write 分别表示最早和最新交易日、天数、个股条数、已存日期、范围内缺日及最后实际入库时间。盘中结果不改变这些字段。旧 plan.json 与 progress.json 不再使用。
 
 ```powershell
 node src/cli.js status jygs
+node src/cli.js lookup jygs today
 node src/cli.js read jygs 2026-12-24
-node src/cli.js lookup jygs 2026-12-24
-# 从 SQLite 离线重建网页、元数据及 JSONL
+# 从 SQLite 离线重建网页、元数据和 JSONL
 node datasets/jygs/publish.js
 ```
+
+## AI实时异动
+
+专用 HTTP 入口 `GET /datasets/jygs/live` 和 MCP 工具 `jygs_live` 均无参数。只查交易日 09:30 至 15:30 之间的今天，时段外返回错误。快照永不转存。15:30 不触发采集，只有之后再次使用 lookup 查询，才可保存校验通过的人工版。来源没有明确的最终锁定标记，不保证之后不再修订。
+
+仅在查询今天且处于盘中、午休或盘后交易时，从网页的“AI实时异动”读取数据。此时 payload.feed 为 ai_live，observed_at 为 UTC 采集时间，limit_up 和 large_gain 分列涨停与大涨数量。个股 movement 区分 limit_up 和 large_gain，market 表示市场，sector 表示二级板块。time 仅保留实际涨停时间。页面没有展示最新价和文章 ID 时不填这两个字段。expound 取页面可见摘要，不获取订阅限制的深度报告。
+
+使用 [live.js](live.js) 核对页面日期和每组家数。数据不一致时返回错误，不能把人工版或空结果冒充盘中快照。历史及盘后交易结束后仍走 [backfill.js](backfill.js)。
 
 ## 板块日览
 

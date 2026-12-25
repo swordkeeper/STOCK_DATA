@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "stock_data": {
+      "command": "C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe",
+      "args": [
+        "F:/Projects/STOCK_DATA/src/mcp.js"
+      ]
+    }
+  }
+}

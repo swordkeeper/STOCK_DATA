@@ -10,8 +10,10 @@ let running = false
 
 async function start() {
   const {coverage, freshness, tradingDays} = await import('../../../../datasets/jygs/metadata.js')
-  const {updateConfirmed} = await import('../../../../datasets/jygs/index.js')
+  const {updateConfirmed,queryError} = await import('../../../../datasets/jygs/index.js')
   const {run} = await import('../../../../src/catalog.js')
+  const { api } = await import('../../../../src/http.js')
+  const datasetApi = api()
   const server = http.createServer(async (req,res)=>{
     function send(code,obj) {
       res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'})
@@ -19,18 +21,29 @@ async function start() {
     }
     try {
       if (req.headers.host !== host) return send(403,{})
+      if (req.url.startsWith('/datasets/')) return datasetApi.emit('request',req,res)
       if (req.method==='GET' && ['/','/index.html'].includes(req.url)) {
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
         return res.end(fs.readFileSync(index))
       }
-      if (req.method!=='POST' || req.headers.origin!==origin || req.headers['x-stock-data']!=='manual')
+      // Only the generated local file may call the single-date bridge.
+      const file = req.headers.origin==='null' && req.url.startsWith('/api/lookup?')
+      if (file) {
+        res.setHeader('Access-Control-Allow-Origin','null')
+        res.setHeader('Access-Control-Allow-Methods','POST')
+        res.setHeader('Access-Control-Allow-Headers','X-Stock-Data, X-Confirm-Count, X-Local-Page')
+        if (req.method==='OPTIONS') return send(200,{})
+        if (!req.headers['x-local-page'] || req.headers['x-local-page'] !== fs.readFileSync(path.join(P.ROOT,'local-page.key'),'utf8'))
+          return send(403,{message:'页面版本已过期，请重新打开本机网页'})
+      }
+      if (req.method!=='POST' || (!file && req.headers.origin!==origin) || req.headers['x-stock-data']!=='manual')
         return send(403,{})
       if (running) return send(409,{message:'另一项查询尚未完成'})
       running = true
       try {
         const url = new URL(req.url,origin)
         const date = url.searchParams.get('date')
-        if (url.pathname==='/api/lookup') return send(200,await run('jygs','lookup',{key:date}))
+        if (url.pathname==='/api/lookup') return send(200,{...await run('jygs','lookup',{key:date}),meta:coverage()})
         if (url.pathname!=='/api/update') return send(404,{})
         const meta = coverage()
         const {expected,pending} = freshness(meta)
@@ -45,9 +58,19 @@ async function start() {
         return send(200,{ok:true,count})
       } finally { running=false }
     } catch(e) {
+      if (req.url.startsWith('/api/lookup')) {
+        const {status,message} = queryError(e)
+        return send(status,{message})
+      }
       const reason = /上限|查阅次数/.test(e.message) ? '网站当日查阅额度已用完' : '未能完成，请检查数据是否发布、登录状态和网络'
       return send(502,{message:reason+'。刷新可查看已保存的数据。'})
     }
+  })
+  server.on('error',async e=>{
+    if (e.code!=='EADDRINUSE' || !process.argv.includes('--open')) throw e
+    const result = await fetch(origin+'/datasets/jygs/status')
+    if (!result.ok || (await result.json()).dataset!=='jygs') throw e
+    spawn('explorer.exe',[origin],{stdio:'ignore'}).unref()
   })
   server.listen(8788,'127.0.0.1',()=>{
     console.log(origin+' · Ctrl+C 停止服务')

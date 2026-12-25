@@ -168,3 +168,4 @@ summary::marker{color:#aec1d5}
 }
 
 .cd.nt{color:#8290a5}.cd.nd,.calgrid .wd{color:#bcc9da}.cd.today{box-shadow:inset 0 0 0 1px #8de4d1}.pop{box-shadow:0 14px 40px #1c2a4266}.grp,.bar{box-shadow:0 5px 14px #1c2a421c}input::placeholder{color:#b8c5d6}
+.bar[hidden]{display:none}

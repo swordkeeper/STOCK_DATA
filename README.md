@@ -2,7 +2,9 @@
 
 获取、按需更新、保存并提供股票及相关数据。项目负责让使用者查到一条数据、知道它来自哪里、何时获取、是否修订过。情绪判断、投资分析和交易决策由下游完成。
 
-已接入 [韭研公社异动](datasets/jygs/README.md)，双击[打开韭研公社.cmd](打开韭研公社.cmd)可查询及确认更新，也可查看[离线网页](data/jygs/output/index.html)和[本地元数据](data/jygs/metadata.json)。其余三个数据集使用虚构样例。项目提供手动同步、独立 SQLite 存储、历史版本查询、命令行和本机 HTTP 查询接口。MCP 尚未实现。
+已接入 [韭研公社异动](datasets/jygs/README.md)，双击[打开韭研公社.cmd](打开韭研公社.cmd)可按日查询并保存，批量更新需确认，也可查看[离线网页](data/jygs/output/index.html)和[本地元数据](data/jygs/metadata.json)。其余三个数据集使用虚构样例。项目提供手动同步、独立 SQLite 存储、历史版本查询、命令行和本机 HTTP 查询接口。韭研公社同时提供 MCP 工具 jygs_lookup、jygs_live 和 jygs_status。查今天的盘中、午休或盘后交易数据，只返回实时快照，不入库。
+
+[系统文档](docs/README.md) · [HTTP API 与 MCP](docs/access.md) · [数据集清单](datasets/README.md) · [韭研公社调用示例](datasets/jygs/README.md)
 
 ## 本地试用
 
@@ -30,7 +32,7 @@ node src/cli.js history prices "DEMO:001|2025-01-03"
 | 确定项目边界与验收条件 | [需求](docs/requirements.md) |
 | 新增数据、替换来源或存储 | [架构与扩展](docs/architecture.md) |
 | 设计按需更新与恢复流程 | [更新与运维](docs/operations.md) |
-| 调用接口或规划 MCP | [访问协议](docs/access.md) |
+| 调用 HTTP API 或 MCP | [访问协议](docs/access.md) |
 | 让 AI 协助修改 | [仓库工作指南](AGENTS.md) |
 
 ## 数据目录

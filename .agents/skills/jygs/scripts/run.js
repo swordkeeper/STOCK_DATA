@@ -7,4 +7,4 @@ async function main() {
   const key = args[index+1]
   console.log(JSON.stringify(await run('jygs','lookup',{key})))
 }
-main().catch(()=>{ console.error('查询失败，请检查交易日或网站额度'); process.exitCode=1 })
+main().catch(e=>{ console.error(e.message); process.exitCode=1 })

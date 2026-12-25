@@ -20,6 +20,7 @@ export async function run(id, action, options, root = defaultRoot) {
     switch (action) {
       case 'sync': return await data.sync()
       case 'read': return await data.read(options)
+      case 'live': return await data.live()
       case 'lookup': return await data.lookup(options.key)
       case 'status': return await data.status()
       default: throw Error('未知操作')

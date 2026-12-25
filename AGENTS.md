@@ -8,7 +8,7 @@
 
 ## 按任务读取
 
-涉及韭研公社、九元公社、题材异动或上板理由时，先读 [.agents/skills/jygs/SKILL.md](.agents/skills/jygs/SKILL.md)。禁止设置定时任务、自动刷新或后台采集。数据优先查本地，缺失时可按请求临时联网查询。只有用户在网页上点击并确认更新才允许将新数据写入数据库。不得将 data/jygs 下的凭证、缓存或网页加入 Git。
+涉及韭研公社、九元公社、题材异动或上板理由时，先读 [.agents/skills/jygs/SKILL.md](.agents/skills/jygs/SKILL.md)。禁止设置定时任务、自动刷新或后台采集。韭研公社历史和交易已全部结束的日期先查库，缺失时只查请求日，校验通过后保存。只有查询北京时间今天才区分时段，09:30 前未开盘，09:30 至 15:30 含午休和盘后交易仅实时返回，禁止将快照入库或写入导出文件。接口变更同步维护 docs/access.md、datasets/README.md 和 datasets/jygs/README.md。网页点击日期和外部调用遵循同一规则。批量更新仍须网页确认。不得将 data/jygs 下的凭证、缓存或网页加入 Git。
 
 1. 先看 README.md 和 src/catalog.js 定位数据集。只改一个数据集时，优先阅读其 README.md、index.js 和 sample.json。
 2. 新增数据集先读 docs/architecture.md，再修改独立目录和注册表。跨数据集逻辑只共享稳定标识。禁止直接打开其他数据集的库。

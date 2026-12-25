@@ -34,9 +34,12 @@ function zoomDays(delta) {
 }
 
 function openDaily(date) {
+  if (busy) return
+  liveDay = null
   curDate = date
   $('query').value = $('sector').value = ''
   changeView(false)
+  if (!DAYMAP[date]) lookupDay()
 }
 
 function rankedGroups(day) {
@@ -63,8 +66,7 @@ function dayCard({ date, groups }, max) {
   const status = date > TODAY_ISO ? '尚未到来' : DATA.cal[date] === 'data' ? '未收录'
     : !calendarDates.length || date < calendarDates[0] || date > calendarDates.at(-1) ? '日历未覆盖' : '休市'
   return `<article class="weekDay ${date === curDate ? 'chosen' : ''}">
-    <button class="dayLink" data-date="${date}" ${groups ? '' : 'disabled'}>${label}</button>
-    ${temporary?.date === date && !DAYMAP[date] ? '<small>临时查询</small>' : ''}
+    <button class="dayLink" data-date="${date}" ${groups || status === '未收录' ? '' : 'disabled'}>${label}</button>
     ${groups?.length ? groups.map(g => groupCard(g, max)).join('')
       : '<div class="noDay">' + (groups ? '无涨停记录' : status) + '</div>'}
   </article>`
@@ -87,7 +89,7 @@ function renderDays() {
   $('prev').disabled = shown[0] <= first
   $('next').disabled = shown.at(-1) >= last
   const days = shown.map(date => {
-    const day = DAYMAP[date] || (temporary?.date === date ? temporary : null)
+    const day = pageDay(date)
     return { date, groups: day ? rankedGroups(day) : null }
   })
   const max = Math.max(1, ...days.map(d => d.groups?.[0]?.stocks.length || 0))

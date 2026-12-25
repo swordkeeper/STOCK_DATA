@@ -1,10 +1,10 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { renderShell } from '../../shell/index.js'
 
 const asset = name => readFileSync(new URL(name, import.meta.url), 'utf8')
 
-export function renderIndex(days, outDir, focusDate, calendar, meta) {
+export function renderIndex(days, outDir, focusDate, calendar, meta, localPage) {
   // days: [{date, groups:[{id,name,count,reason}], stocks:[...]}]
   // calendar: { 'YYYY-MM-DD': 'data'|'empty'|'nontrading' }
   const sorted = [...days].sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -20,7 +20,7 @@ export function renderIndex(days, outDir, focusDate, calendar, meta) {
         lianban: d.stocks.filter((s) => s.num).length,
       };
     }),
-    focusDate, cal: calendar || {}, meta,
+    focusDate, cal: calendar || {}, meta, localPage,
   };
 
   // 数据只作为 JSON 嵌入，避免外部文本提前结束 script 标签。
@@ -34,6 +34,8 @@ export function renderIndex(days, outDir, focusDate, calendar, meta) {
     script: `const DATA = ${data};\n` + ['actions.js', 'weekly.js', 'trend.js', 'view.js'].map(asset).join('\n')
   })
   const file = join(outDir, 'index.html')
-  writeFileSync(file, html)
+  const temp = file + '.' + process.pid + '.tmp'
+  writeFileSync(temp, html)
+  renameSync(temp, file)
   return file
 }

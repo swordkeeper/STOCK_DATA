@@ -25,7 +25,7 @@ test('网页导航只列出韭研公社并指向当前数据区', t => {
 test('板块日览连续跨周跨年，区分休市、缺数据和零涨停', () => {
   const context = {
     DATA: { cal: { '2026-12-31': 'data', '2027-01-04': 'data' } },
-    curDate: '2027-01-04', TODAY_ISO: '2027-01-04', DAYMAP: {}, temporary: null,
+    curDate: '2027-01-04', TODAY_ISO: '2027-01-04', DAYMAP: {},
     isoOf: d => d.toISOString().slice(0, 10), weekdayOf: () => ''
   }
   runInNewContext(readFileSync(new URL('../frontend/datasets/jygs/weekly.js', import.meta.url), 'utf8'), context)
@@ -81,3 +81,33 @@ test('公共框架允许独立内容，不带入异动表格或更新操作', ()
   assert.match(html, /href="..\/..\/jygs\/output\/index.html"/)
 })
 
+
+test('页面按日请求，错误后可重试，成功后复用已保存的结果', async () => {
+  const date = '2026-08-27'
+  const notice = {}
+  let calls = 0
+  const context = {
+    busy: false, weekly: false, curDate: date, DAYMAP: {}, DATA: { days: [] },
+    location: { protocol: 'http:' }, $: () => notice, render() {}, displayCoverage() {},
+    async fetch(url, config) {
+      calls++
+      assert.equal(url, '/api/lookup?date=' + date)
+      assert.equal(config.method, 'POST')
+      assert.equal(config.headers['X-Stock-Data'], 'manual')
+      if (calls === 1) return { ok: false, json: async () => ({ message: '模拟查询失败' }) }
+      return { ok: true, json: async () => ({
+        persisted: true, source: 'online', meta: { days: 1 },
+        payload: { date, groups: [{name:'示例', count:1}], stocks: [{name:'样本',group:'示例'}] }
+      }) }
+    }
+  }
+  runInNewContext(readFileSync(new URL('../frontend/datasets/jygs/actions.js', import.meta.url), 'utf8'), context)
+  assert.equal(calls, 0)
+  await context.lookupDay()
+  assert.match(notice.textContent, /模拟查询失败/)
+  await Promise.all([context.lookupDay(), context.lookupDay()])
+  await context.lookupDay()
+  assert.equal(calls, 2)
+  assert.equal(context.DAYMAP[date].groups[0].stocks[0].name, '样本')
+  assert.equal(context.DATA.meta.days, 1)
+})

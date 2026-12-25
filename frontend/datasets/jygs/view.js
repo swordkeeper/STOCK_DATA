@@ -3,22 +3,37 @@ DATA.days.forEach(function (d) { DAYMAP[d.date] = d; });
 const WD = ['一', '二', '三', '四', '五', '六', '日'];
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-const clock = new Date(Date.now()+28800000);
-const TODAY_ISO = clock.toISOString().slice(0,10);
-if(clock.getUTCHours()<16) clock.setUTCDate(clock.getUTCDate()-1);
-const cutoff = clock.toISOString().slice(0,10);
-const available = Object.keys(DATA.cal).filter(date=>date<=cutoff);
-const expected = cutoff>'2027-12-31' ? null : available.at(-1);
-const pending = !expected ? [] : DATA.meta.latest ? available.filter(date=>date>DATA.meta.latest) : [expected];
+let TODAY_ISO, expected, available, pending, liveDay = null;
+function refreshClock() {
+  const clock = new Date(Date.now()+28800000);
+  TODAY_ISO = clock.toISOString().slice(0,10);
+  if(clock.getUTCHours()*60+clock.getUTCMinutes()<930) clock.setUTCDate(clock.getUTCDate()-1);
+  const cutoff = clock.toISOString().slice(0,10);
+  available = Object.keys(DATA.cal).filter(date=>date<=cutoff);
+  expected = cutoff>'2027-12-31' ? null : available.at(-1);
+}
+function pageDay(date) {
+  return liveDay?.date === date ? liveDay : DAYMAP[date];
+}
+function queryToday() {
+  if (busy) return;
+  displayCoverage();
+  if (weekly) changeView(false);
+  pick(null,TODAY_ISO);
+  if (!DAYMAP[TODAY_ISO]) lookupDay();
+}
 
 let curDate = DATA.focusDate;
 if (!curDate) curDate = (DATA.days[0] || {}).date || TODAY_ISO;
 let calMonth = curDate.slice(0, 7);
 let allClosed = false;
 let busy = false;
-let temporary = null;
+
 let full = false;
 const $ = id => document.getElementById(id);
+function displayCoverage() {
+  refreshClock();
+  pending = !expected ? [] : DATA.meta.latest ? available.filter(date=>date>DATA.meta.latest) : [expected];
 $('coverage').textContent = DATA.days.length + ' 个交易日 · '+DATA.meta.stocks.toLocaleString('en-US')+' 条异动';
 const meta = DATA.meta;
 $('period').textContent = meta.first ? meta.first+' 至 '+meta.latest : '暂无数据';
@@ -26,6 +41,8 @@ const stamp = meta.last_write ? new Date(meta.last_write).toLocaleString('zh-CN'
 $('fresh').textContent = (!expected ? '交易日历未覆盖当前日期' : pending.length ? '待更新 '+pending.length+' 个交易日' : '已覆盖至 '+expected)+
   (meta.gaps.length ? '　·　区间内缺失 '+meta.gaps.length+' 日' : '')+'　·　最后入库 '+stamp+'（北京时间）';
 $('update').hidden = !pending.length;
+}
+displayCoverage();
 function stepDay(delta) {
   if (weekly) return moveDays(-delta);
   const list = DATA.days.filter(d=>delta>0 ? d.date<curDate : d.date>curDate);
@@ -73,6 +90,7 @@ function isWeekendIso(iso) {
 
 // ---- 日历 ----
 function togglePop(e) {
+  displayCoverage();
   if (e) e.stopPropagation();
   const pop = document.getElementById('pop');
   if (pop.classList.contains('hide')) {
@@ -116,7 +134,7 @@ function renderPop() {
     if (st === 'local') { cls += ' ok has'; act = ' onclick="pick(event,&quot;' + iso + '&quot;)"'; tip = '已抓取'; }
     else if (st === 'future') { cls += ' nt'; dis = ' disabled'; tip = '未来日期'; }
     else if (st === 'nontrading') { cls += ' nt'; dis = ' disabled'; tip = '非交易日'; }
-    else { cls += ' nd'; act = ' onclick="pick(event,&quot;' + iso + '&quot;)"'; tip = '交易日，点击获取当日数据'; }
+    else { cls += ' nd'; act = ' onclick="pick(event,&quot;' + iso + '&quot;)"'; tip = '点击查询，当日盘后交易结束前只显示快照'; }
     if (iso === curDate) cls += ' sel';
     if (iso === TODAY_ISO) cls += ' today';
     g += '<button class="' + cls + '"' + dis + act + ' title="' + tip + '">' + d + '</button>';
@@ -125,7 +143,7 @@ function renderPop() {
   h += g;
   h += '<div class="legend">'
      + '<span><i style="background:#4a86e8"></i>已抓取</span>'
-     + '<span><i style="background:#59636f"></i>交易日·未抓取（可点选获取）</span>'
+     + '<span><i style="background:#59636f"></i>未收录 · 点击查询</span>'
      + '<span><i style="background:#2f3742"></i>非交易日</span></div>';
   document.getElementById('pop').innerHTML = h;
 }
@@ -141,11 +159,16 @@ function navYear(d, e) {
 }
 function pick(e, iso) {
   if (e) e.stopPropagation();
+  if (busy) return;
+  $('notice').textContent='';
+  lookupState = null;
+  liveDay = null;
   curDate = iso;
   $('query').value = '';
   $('sector').value = '';
   document.getElementById('pop').classList.add('hide');
   render();
+  if(e && !DAYMAP[iso]) lookupDay();
 }
 
 // ---- 主体 ----
@@ -158,16 +181,18 @@ function toggleGrp(el) { el.parentNode.classList.toggle('closed'); }
 
 function render() {
   if (weekly) return renderDays();
-  const transient = !DAYMAP[curDate] && temporary?.date===curDate;
-  const d = DAYMAP[curDate] || (transient ? temporary : null);
-  document.getElementById('curDateTxt').textContent = curDate + ' ' + weekdayOf(curDate) + (transient ? ' · 临时查询，未入库' : '');
+  const d = pageDay(curDate);
+  const ai = d?.feed === 'ai_live';
+  $('stat').parentElement.hidden = !d;
+  $('curDateTxt').textContent = curDate + ' ' + weekdayOf(curDate);
   $('prev').disabled = !DATA.days.some(x=>x.date < curDate);
   $('next').disabled = !DATA.days.some(x=>x.date > curDate);
   document.querySelector('.toolbar').hidden = !d;
   document.querySelector('.toolbar').style.display = d ? 'flex' : 'none';
   const series = DATA.days.filter(x=>x.date <= curDate).slice(0,20).reverse();
   const max = Math.max(...series.map(x=>x.total));
-  $('stat').innerHTML = d ? '<section>异动分类<b>'+d.groups.length+'</b></section><section>异动个股<b>'+d.total+'</b></section><section>连板个股<em>'+d.lianban+'</em></section>'
+  $('stat').innerHTML = d ? '<section>异动分类<b>'+d.groups.length+'</b></section><section>异动个股<b>'+d.total+'</b></section>'
+    + (ai ? '<section>涨停 / 大涨<em>'+d.limit_up+' / '+d.large_gain+'</em></section>' : '<section>连板个股<em>'+d.lianban+'</em></section>')
     + '<aside class="spark">异动个股数 · 近 '+series.length+' 个收录日<div>'+series.map(x=>'<i title="'+x.date+' · '+x.total+' 只" style="height:'+Math.round(100*x.total/max)+'%"></i>').join('')+'</div></aside>' : '暂无异动数据';
   const selected = $('sector').value;
   const q = $('query').value.trim().toLowerCase();
@@ -176,12 +201,15 @@ function render() {
     $('sector').value = selected;
   }
   if (!d) {
+    const state = lookupState?.date === curDate ? lookupState : null;
+    const message = state?.loading ? '正在向韭研公社查询，请稍候…' :
+      state?.error || '本地尚未收录，点击下方按钮查询该日。';
     document.getElementById('main').innerHTML =
       '<div class="empty">'
-      + '<div class="etitle">' + curDate + ' ' + weekdayOf(curDate) + ' 暂无异动数据</div>'
-      + '<div class="edesc">临时查询仅显示结果。选择补采并确认后才会写入数据库。</div>'
-      + '<button class="btn" onclick="lookupDay()">临时联网查询</button> '
-      + (expected && curDate<=expected ? '<button class="btn primary" onclick="manualUpdate(true)">补采并入库</button>' : '')
+      + '<div class="etitle">' + curDate + ' ' + weekdayOf(curDate) + '</div>'
+      + '<div class="edesc">' + esc(message) + '</div>'
+      + (state?.loading ? '' : '<button class="btn" id="retryLookup" onclick="lookupDay()">'+(state?.error ? '重试' : '查询当日数据')+'</button>')
+      + (state?.error && location.protocol === 'file:' ? ' <a class="btn" href="http://127.0.0.1:8788/">打开本机查询页</a>' : '')
       + '</div>';
     document.getElementById('btnAll').style.display = 'none';
     return;
@@ -193,7 +221,7 @@ function render() {
   $('textBtn').textContent = expanded ? '收起解析' : '展开解析';
   for (const g of d.groups) {
     if(selected && selected !== g.name) continue;
-    const matches = g.stocks.filter(s=>[s.name,s.code,s.expound,g.name,g.reason].join(' ').toLowerCase().includes(q));
+    const matches = g.stocks.filter(s=>[s.name,s.code,s.sector,s.expound,g.name,g.reason].join(' ').toLowerCase().includes(q));
     if(!matches.length) continue;
     const isST = /ST/.test(g.name);
     h += '<div class="grp' + (isST ? ' st' : '') + (allClosed ? ' closed' : '') + '">'
@@ -201,7 +229,7 @@ function render() {
       + '<span class="caret">⌄</span>'
       + '<span class="nm">' + esc(g.name) + '</span><span class="ct">' + matches.length + '</span>'
       + '<span class="reason">' + (g.reason ? esc(g.reason) : '') + '</span></div>'
-      + '<div class="stocks"><table><tr><th>股票名称</th><th>代码</th><th class="num">最新价</th>'
+      + '<div class="stocks"><table><tr><th>股票名称</th><th>代码</th><th class="num">' + (ai ? '异动类型' : '最新价') + '</th>'
       + '<th class="num">涨跌幅</th><th class="num">涨停时间</th><th>连板</th><th style="width:46%">解析</th></tr>';
     for (const s of matches) {
       const zdf = parseFloat(s.zdf);
@@ -215,9 +243,9 @@ function render() {
       h += '<tr><td><div class="stock-nm">'
         + (s.articleId ? '<a href="https://www.jiuyangongshe.com/a/' + encodeURIComponent(s.articleId) + '" target="_blank">' + esc(s.name) + '</a>' : esc(s.name))
         + '</div></td><td class="stock-cd">' + esc(s.code) + '</td>'
-        + '<td class="num">' + esc(s.price) + '</td>'
+        + '<td class="num">' + (ai ? (s.movement==='limit_up' ? '涨停' : '大涨') : esc(s.price)) + '</td>'
         + '<td class="num' + (zdf > 0 ? ' up' : zdf < 0 ? ' down' : '') + '">' + (s.zdf ? esc(s.zdf) + '%' : '') + '</td>'
-        + '<td class="num">' + esc(s.time) + '</td>'
+        + '<td class="num">' + esc(s.time || '—') + '</td>'
         + '<td>' + (s.num ? '<span class="tag">' + esc(s.num) + '</span>' : '') + '</td>'
         + '<td class="expound">' + detail + '</td></tr>';
       if (content) h += `<tr class="analysisRow" id="${id}" ${expanded ? '' : 'hidden'}>
@@ -226,7 +254,6 @@ function render() {
     }
     h += '</table></div></div>';
   }
-  if(transient && expected && curDate<=expected) h = '<button class="btn" onclick="manualUpdate(true)">重新获取并确认入库</button>' + h;
   analysisObserver.disconnect();
   document.getElementById('main').innerHTML = h || '<div class="empty">当日没有匹配的记录</div>';
   document.querySelectorAll('.analysisBody').forEach(body => analysisObserver.observe(body));

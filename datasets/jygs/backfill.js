@@ -55,6 +55,6 @@ export async function collect(days, accept) {
       await sleep(450)
     }
   } finally { await session?.close() }
-  if (missing.length) throw Error('缺少数据 ' + missing.join(','))
+  if (missing.length) throw Object.assign(Error('韭研公社没有该日数据 ' + missing.join(',')), {status:404})
 }
 

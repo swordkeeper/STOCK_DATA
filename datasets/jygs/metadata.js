@@ -10,9 +10,34 @@ for (let d = new Date('2026-01-05'); d.getUTCFullYear() <= 2027; d.setUTCDate(d.
   if (dates(iso,1)[0] === iso) tradingDays.push(iso)
 }
 
+// All decisions use the instant the request started, including calls crossing 15:30.
+const endOfTrading = 15*60+30
+export function marketPhase(key, now = new Date()) {
+  const shanghai = new Date(now.getTime()+8*3600000)
+  const today = shanghai.toISOString().slice(0,10)
+  const date = new Date(key+'T00:00:00Z')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !Number.isFinite(+date) ||
+      date.toISOString().slice(0,10)!==key || key>today) return 'invalid'
+  if ([0,6].includes(date.getUTCDay()) ||
+      (key>='2026-01-01' && key<='2027-12-31' && !tradingDays.includes(key))) return 'holiday'
+  if (key<today) return 'historical'
+  if (key>'2027-12-31') return 'unknown'
+  const minutes = shanghai.getUTCHours()*60 + shanghai.getUTCMinutes()
+  if (minutes<570) return 'preopen'
+  if (minutes<690) return 'intraday'
+  if (minutes<780) return 'lunch'
+  if (minutes<900) return 'intraday'
+  if (minutes<endOfTrading) return 'after_hours'
+  return 'closed'
+}
+
+export function canPersist(key, now) {
+  return ['historical','closed'].includes(marketPhase(key,now))
+}
+
 export function lastDay(now = new Date()) {
   const shanghai = new Date(now.getTime()+8*3600000)
-  if (shanghai.getUTCHours()<16) shanghai.setUTCDate(shanghai.getUTCDate()-1)
+  if (shanghai.getUTCHours()*60+shanghai.getUTCMinutes()<endOfTrading) shanghai.setUTCDate(shanghai.getUTCDate()-1)
   return dates(shanghai.toISOString().slice(0,10),1)[0]
 }
 
