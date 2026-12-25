@@ -115,7 +115,7 @@ test('真实 stdio MCP 客户端握手、列工具和按日读取隔离数据库
   const client=new Client({name:'stock-test',version:'1'})
   await client.connect(transport)
   try {
-    assert.deepEqual((await client.listTools()).tools.map(x=>x.name).sort(),['jygs_live','jygs_lookup','jygs_status'])
+    assert.deepEqual((await client.listTools()).tools.map(x=>x.name).sort(),['jygs_live','jygs_lookup','jygs_status','kph_boards','kph_search','kph_stocks','kph_sync','kph_theme'])
     const result=await client.callTool({name:'jygs_lookup',arguments:{date:past}})
     assert.equal(result.structuredContent.source,'sqlite')
     assert.equal((await client.callTool({name:'jygs_status',arguments:{}})).structuredContent.days,1)

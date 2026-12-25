@@ -5,3 +5,6 @@ node_modules/
 *.sqlite*
 *.log
 coverage/
+
+/.agents/skills/dhq/data/**/*.json
+/.agents/skills/dhq/**/__pycache__/

@@ -1,3 +1,4 @@
+import { problem } from '../datasets/kph/replay.js'
 import { queryError } from '../datasets/jygs/index.js'
 import { createServer } from 'node:http'
 import { catalog, list, run } from './catalog.js'
@@ -10,6 +11,41 @@ export function api(root, execute = run) {
     }
     try {
       const { pathname, searchParams: q } = new URL(req.url, 'http://localhost')
+      if (req.method==='GET' && pathname==='/kline/output/index.html') {
+        const {localPage} = await import('../frontend/datasets/kline/index.js')
+        const html = await localPage(root)
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
+        return res.end(html)
+      }
+      if (req.method==='GET' && ['/dhq/output/index.html','/dhq/output/chart.html'].includes(pathname)) {
+        const {localPage} = await import('../frontend/datasets/dhq/index.js')
+        const html = await localPage(pathname.endsWith('/chart.html'),q,root)
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
+        return res.end(html)
+      }
+      if (!root && req.method==='GET' && pathname==='/jygs/output/index.html') {
+        res.writeHead(302,{Location:'http://127.0.0.1:8788/','Cache-Control':'no-store'})
+        return res.end()
+      }
+      if (!root && req.method==='GET' && pathname==='/kph/output/index.html') {
+        const {localPage} = await import('../frontend/datasets/kph/index.js')
+        const html = await localPage()
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
+        return res.end(html)
+      }
+      const kph = /^\/datasets\/kph\/(boards|stocks|theme|search|sync)$/.exec(pathname)
+      if (kph) {
+        if (req.headers['sec-fetch-site']==='cross-site') return send(403,{error:'禁止跨站触发采集'})
+        const refresh = req.method==='POST'
+        if (!refresh && req.method!=='GET') return send(405,{error:'仅支持 GET 或 POST'})
+        if (refresh && req.headers['x-stock-data']!=='refresh') return send(403,{error:'重新获取需要确认请求头'})
+        if (kph[1]==='sync' && !refresh) return send(405,{error:'重取今日全榜仅支持 POST'})
+        if (kph[1]==='sync' && q.size) return send(400,{error:'今日全榜不接受参数'})
+        if (q.has('refresh') || q.has('action')) return send(400,{error:'非法参数'})
+        const options = {...Object.fromEntries(q),action:kph[1],refresh}
+        try { return send(200,await execute('kph','query',options,root)) }
+        catch (e) { const {status,message} = problem(e); return send(status,{error:message}) }
+      }
       if (pathname.startsWith('/datasets/jygs/') && req.headers['sec-fetch-site']==='cross-site')
         return send(403,{error:'禁止跨站触发采集'})
       if (pathname==='/datasets/jygs/lookup' && ['GET','POST'].includes(req.method)) {

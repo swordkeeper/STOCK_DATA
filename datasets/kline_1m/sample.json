@@ -1,0 +1,4 @@
+[
+  {"instrument_id":"DEMO:001","trade_date":"2025-01-03","minute":"09:30","open":12.30,"high":12.38,"low":12.28,"close":12.34,"volume":1000,"amount":12320,"currency":"CNY"},
+  {"instrument_id":"DEMO:001","trade_date":"2025-01-03","minute":"09:31","open":12.34,"high":12.55,"low":12.33,"close":12.50,"volume":2000,"amount":24900,"currency":"CNY"}
+]

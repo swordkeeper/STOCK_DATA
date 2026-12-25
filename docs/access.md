@@ -38,6 +38,40 @@ $result.payload.stocks | Select-Object -First 3 code,name,group
 
 records 返回数组，limit 默认 50，范围 1 至 500。history=1 只读取已存版本，默认 0。key 是 URL 编码的完整记录键。韭研公社可用 date 代替 key，使用单日查询规则。未指定日期时仅读本地，按交易日倒序返回。其他数据集未命中时返回空数组。records 中的临时快照标有 persisted=false，revision 和 captured 为空。
 
+## 开盘红
+
+用 `node src/cli.js lookup kph 电子皮肤` 搜索题材和分支。用 `node src/cli.js sync kph boards` 或 `node src/cli.js sync kph 84` 分别采集精选板块榜或指定题材，允许保存盘中版本。详见[字段、默认范围及缺失处理](../datasets/kph/README.md)。
+
+| 本机 GET 请求 | 返回 |
+| --- | --- |
+| /datasets/kph/status | 最近成功同步时间与观察日 |
+| /datasets/kph/records?key=2026-12-25%7Cboards | 当天已存最新强度前 20，payload.boards 各项含 timeline 和 stocks，先检查 history_status 和 stock_status |
+| /datasets/kph/records?key=2026-12-25%7Ctheme%7C84&history=1 | 题材 84 当天的已存版本，最新在前 |
+
+上述 records 和 status 只读本地。另有以下按需查询，网页、HTTP、MCP 使用同一实现。运行 `node src/cli.js serve` 后访问[开盘红页面](http://127.0.0.1:8787/kph/output/index.html)。MCP 由 stdio 启动，不依赖 HTTP 端口。
+
+| HTTP GET，以 /datasets/kph 为前缀 | MCP 工具与 arguments | 结果 |
+| --- | --- | --- |
+| /boards?date=2026-12-24&start=09:25&end=10:00 | kph_boards `{"date":"2026-12-24","start":"09:25","end":"10:00"}` | payload.boards 按区间强度排名，最多 20 条 |
+| /stocks?date=2026-12-24&id=801584&end=10:00 | kph_stocks `{"date":"2026-12-24","id":"801584","end":"10:00"}` | payload.stocks 同一板块前 30，按来源顺序 |
+| /search?key=电子皮肤 | kph_search `{"key":"电子皮肤"}` | 在线搜索当前题材，results 含 id、name 和 path |
+| /theme?date=today&id=84 | kph_theme `{"date":"today","id":"84"}` | payload 含题材树、个股和关联理由 |
+
+date 默认 today，使用北京时间。start 默认 09:25，end 默认历史 15:00 或今天最新可用点。用 HH:mm，按 5 分钟选择，排除午休，结束时间须晚于起点。指定时段优先查询本地，未命中联网校验并保存。今天未指定结束时间需向来源确认最新时点。响应中 source 为 sqlite 或 online，captured 是版本入库时间，payload.start、end 是 HHmm。板块与股票池分开查询，联动时传相同日期、起止时间及板块 id。
+
+整日同步另用 `POST /datasets/kph/sync`，请求头 `X-Stock-Data: refresh`，或调用 MCP `kph_sync` 传 `{}`。只更新今天，返回 coverage、changed、keys，按 keys[0] 访问 records 读取强度前 20 及每个板块的股票池。
+
+重新获取使用同路径 POST 加请求头 `X-Stock-Data: refresh`，MCP 增加 `"refresh":true`。题材历史仅可查已保存版本，缺失返回 404，强制重取历史题材返回 409。参数错误为 400，未到达该交易时点为 409，无数据为 404，上游异常为 502。MCP 失败检查 isError。无自动刷新。
+
+```powershell
+$base = 'http://127.0.0.1:8787/datasets/kph'
+$range = 'date=2026-12-24&start=09:25&end=10:00'
+$r = Invoke-RestMethod "$base/boards?$range"
+$id = $r.payload.boards[0].id
+$pool = Invoke-RestMethod "$base/stocks?$range&id=$id" -Method Post -Headers @{'X-Stock-Data'='refresh'}
+$pool.payload.stocks | Select-Object rank,code,name,rank_tag,change_pct
+```
+
 ## MCP 服务
 
 服务名为 stock-data。客户端配置示例见[项目 .mcp.json](../.mcp.json)，其中包含这台机器的 Node 和脚本绝对路径。支持该格式的客户端可直接使用，也可把 stock_data 条目合并到已有的 mcpServers 中。其他机器需调整路径。命令为 Node 可执行文件，唯一参数为项目下 src/mcp.js 的绝对路径。由客户端启动并管理子进程，断开时关闭。没有 HTTP 形式的 /mcp 地址。
@@ -108,3 +142,18 @@ const snapshot = await client.callTool({ name: 'jygs_live', arguments: {} })
 今日 intraday、lunch 和 after_hours 使用[韭研公社异动页](https://www.jiuyangongshe.com/action)的“AI实时异动”栏目。命令、HTTP、MCP 和网页共用这个来源。每次请求读取账号可见的实时列表，核对日期、分类和全页数量。解析失败或账号受限时返回错误，不回退到人工版。盘后交易结束后的按日查询与历史查询沿用原人工异动解析。
 
 盘中 payload 增加 feed（ai_live）、observed_at（UTC 采集时刻）、limit_up（涨停数）和 large_gain（大涨数）。groups 也提供两类计数。stocks 的 movement 为 limit_up 或 large_gain，sector 是二级板块，market 是交易所前缀。expound 仅为列表可见摘要。未展示的 price 和 articleId 留空。大涨记录的 time 为空。快照时刻表示取数时间，不代表每条消息的发布时间。
+
+## 大红球
+
+双击[打开大红球.cmd](../打开大红球.cmd)，或运行 `node src/cli.js serve` 后进入[入库概览](http://127.0.0.1:8787/dhq/output/index.html)和[分时大单](http://127.0.0.1:8787/dhq/output/chart.html)。两个页面仅读本地独立库。分时页支持 date 和 code，示例为 `/dhq/output/chart.html?date=2025-01-03&code=000001`。
+
+| GET 路径 | 返回内容 |
+| --- | --- |
+| /datasets/dhq/status | days 收录天数，orders 累计大单笔数，daily 按日期倒序返回 day、orders、stocks 已存股票数、failed 采集失败数、imported 导入时间 |
+| /datasets/dhq/records?key=2025-01-03%7C000001 | 单股单日记录数组，payload 含 pricechange 和 list。追加 &history=1 包含历史版本 |
+
+统计只计当前版本 list 的逐笔记录。手动归档、导入和校验见[大红球数据字典](../datasets/dhq/README.md)。无 HTTP 采集入口。
+
+## K 线页面
+
+双击[打开K线.cmd](../打开K线.cmd)进入 [K 线工作区](http://127.0.0.1:8787/kline/output/index.html)。GET /kline/output/index.html 通过注册表分别读取 kline_daily 和 kline_1m 各自最近 500 条当前版本记录，没有记录的周期展示项目虚构样例。页面不触发同步。
