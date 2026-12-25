@@ -1,0 +1,23 @@
+<header><h1>K 线</h1><span class="badge" id="source"></span>
+  <div class="modes" role="group" aria-label="行情周期">
+    <button data-mode="daily" aria-pressed="true">日 K</button>
+    <button data-mode="minute" aria-pressed="false">1 分钟 K</button>
+    <button data-mode="line" aria-pressed="false">分时线</button>
+  </div>
+</header>
+<section class="chart">
+  <div class="toolbar">
+    <select id="instrument" aria-label="证券标识"></select>
+    <select id="day" aria-label="分钟交易日"></select>
+    <span id="range"></span>
+    <div class="controls">
+      <button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button>
+      <button id="all">全部</button><button id="demo" aria-pressed="false">长序列演示</button>
+    </div>
+  </div>
+  <div id="quote" aria-live="polite"></div>
+  <div id="plot" tabindex="0" aria-label="行情和成交量，左右方向键查看逐条行情"></div>
+  <div class="hint"><span id="hint"></span><span>悬停查看 · 点击固定 · 滚轮缩放 · 拖动平移</span></div>
+</section>
+<div class="caption"><h2>行情明细</h2><span id="unit"></span></div>
+<div class="grid"><table><thead><tr><th>交易时间</th><th>开盘</th><th>最高</th><th>最低</th><th>收盘</th><th>成交量（股）</th><th>成交额</th></tr></thead><tbody id="rows"></tbody></table></div>

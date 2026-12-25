@@ -23,7 +23,7 @@ ${styles}</style>
   <div class="brand"><svg viewBox="0 0 32 32" fill="currentColor"><rect x="2" y="14" width="7" height="16" rx="2"/><rect x="12" y="3" width="7" height="27" rx="2"/><rect x="22" y="9" width="7" height="21" rx="2"/></svg>Stock Data</div>
   <nav aria-label="数据集">
     <h2>数据集</h2>
-    ${pages.map(page => `<a href="${esc(page.id === id ? '#' + id : page.href)}" ${page.id === id?'aria-current="page"':''}>
+    ${pages.map(page => `<a href="${esc(page.id === id ? '#' + id : page.href)}" ${page.id === id?'aria-current="page"':page.localOnly?'data-local="http://127.0.0.1:8787/'+esc(page.id)+'/output/index.html"':''}>
       <svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>${esc(page.title)}</a>`).join('')}
   </nav>
   ${footer}
@@ -32,6 +32,11 @@ ${styles}</style>
 ${content}
 </main>
 <script>${script}</script>
+<script>
+if (location.protocol==='file:') {
+  for (const link of document.querySelectorAll('nav a[data-local]')) link.href=link.dataset.local
+}
+</script>
 </body>
 </html>`
 }

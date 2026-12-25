@@ -1,0 +1,67 @@
+.selectors,.subTabs,.filters,.boardTitle,.eventTop,.leaders{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#result.boardMode{display:grid;grid-template-columns:minmax(315px,33%) minmax(0,1fr);gap:16px;overflow:visible;background:none;border:0;align-items:start}
+.boardMode>.empty{grid-column:1/-1}
+.ranks,#panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ranks{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;scrollbar-width:thin}
+.rank{display:grid;grid-template-columns:32px minmax(0,1fr) 68px 66px;align-items:center;gap:6px;padding:9px 12px;text-align:right;font-variant-numeric:tabular-nums}
+.rank>:first-child{text-align:center;color:var(--dim)}
+.rank>:nth-child(2){text-align:left}
+div.rank{font-size:12px;background:#29384c;color:var(--muted);position:sticky;top:0;z-index:1}
+button.rank{width:100%;border:0;border-top:1px solid #49586c;border-radius:0;font-size:13px}
+button.rank[aria-pressed=true]{box-shadow:inset 3px 0 var(--accent);background:#355969}
+.rank small,#panel td small{display:block;font:11px monospace;color:var(--dim);margin-top:3px}
+.rank i{display:block;background:#29384c;position:relative;height:3px;margin-top:6px}
+.rank i:before{content:"";position:absolute;left:50%;width:var(--bar);height:100%;background:var(--accent)}
+.rank i.negative:before{left:auto;right:50%;background:#98b4ed}
+.boardTitle{padding:18px 20px 12px}
+.boardTitle h3{font-size:21px}
+.boardTitle code{margin-right:auto}
+.boardTitle span{font-variant-numeric:tabular-nums}
+.subTabs{padding:0 18px;gap:20px;border-bottom:1px solid var(--line)}
+.subTabs button{background:none;color:var(--muted);padding:10px 2px;border:0;border-radius:0;border-bottom:2px solid transparent}
+.subTabs button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.filters{padding:14px 18px;font-size:12px;color:var(--muted)}
+.filters input[type=search]{flex:1;min-width:150px;padding:8px 12px;background:#303e52;font-size:13px}
+.filters label{cursor:pointer}
+.filters input[type=checkbox]{width:auto;vertical-align:middle;accent-color:var(--accent)}
+.event{position:relative;border-left:1px solid #60788e;margin-left:23px;padding:0 18px 22px}
+.event::before{content:"";position:absolute;left:-5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px #41576a}
+.eventTop{font-size:12px;color:var(--muted)}
+.eventTop time{color:var(--accent);font-size:15px;font-weight:bold}
+.eventTop span:first-of-type{margin-left:auto}
+.eventTop b{font-size:14px;color:var(--text)}
+.eventTop strong,.notice{color:#ffcf8a}
+.event p{color:#e4ecf6;white-space:pre-line;overflow-wrap:anywhere;margin:8px 0}
+.leaders{font-size:12px;color:var(--muted);gap:6px}
+.leader{border-radius:5px;background:#2c3b51;color:var(--text);padding:5px 7px}
+.leader code{font-size:11px}
+#moreEvents{display:block;margin:0 auto 15px;color:var(--accent)}
+.notice{padding:6px 16px 13px}
+.poolScroll{overflow:auto}
+#panel td,#panel th{padding:11px 8px;display:table-cell}
+@media(max-width:1100px){
+ #result.boardMode{grid-template-columns:minmax(0,1fr)}
+ .ranks{position:static;max-height:280px}
+}
+@media(max-width:520px){
+ .rank{padding:8px 5px;gap:3px;grid-template-columns:25px 1fr 61px 59px}
+ .selectors select{padding:8px;font-size:12px}
+ .boardTitle,.filters{padding:12px}
+ .event{margin-left:14px;padding:0 10px 18px}
+ .eventTop{gap:5px}
+}
+.poolStats{display:flex;gap:clamp(16px,4vw,72px);padding:15px 18px 2px;color:var(--muted);font-size:12px}
+.poolStats b{display:block;margin-top:5px;color:var(--text);font-size:17px;font-variant-numeric:tabular-nums}
+.poolStats span:nth-child(2) b{color:var(--accent)}
+#poolTag{padding:8px 10px;background:#303e52}
+#panel .category{white-space:normal;min-width:106px;max-width:220px;overflow-wrap:anywhere}
+#panel .category small{font-family:inherit;font-size:12px;line-height:1.4}
+.rankTag,.limitTag{display:inline-block;padding:3px 5px;border-radius:5px;background:#354e5c;color:#a1fae4;font-size:12px}
+.limitTag{background:#574850;color:#ffc89f}
+.rankTag+.limitTag{margin-left:4px}
+@media(max-width:560px){
+ .poolStats{padding:12px 10px 0;gap:10px;justify-content:space-between;font-size:11px}
+ .poolStats b{font-size:14px}
+ #panel .poolScroll td,#panel .poolScroll th{padding:8px 5px}
+ .poolScroll table{font-size:12px}
+}

@@ -6,20 +6,78 @@ import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import * as render from '../frontend/datasets/jygs/index.js'
 import { renderShell } from '../frontend/shell/index.js'
+import { renderKph } from '../frontend/datasets/kph/index.js'
 
-test('网页导航只列出韭研公社并指向当前数据区', t => {
+test('开盘红回放区分上午终点和下午起点，按日期、区间及板块匹配股票池', () => {
+  const payload = {kind:'stocks',date:'2026-01-05',start:'1300',end:'1400',id:'800001'}
+  const context = {
+    intervals:[{key:'2026-01-05|1130|1400|800001',payload}],
+    records:[{payload:{date:payload.date,kind:'boards'}}],
+    $:()=>({value:payload.date,style:{setProperty(){}}}), render(){}, offline:false
+  }
+  const js = readFileSync(new URL('../frontend/datasets/kph/replay.js', import.meta.url),'utf8')
+  runInNewContext(js,context)
+  assert.equal(context.rangeLabel(payload),'13:00 – 14:00')
+  assert.equal(context.rangeLabel({start:'0925',end:'1130'}),'09:25 – 11:30')
+  assert.equal(context.poolFor(payload,'800001'),payload)
+  assert.equal(context.poolFor(payload,'800002'),undefined)
+  assert.equal(context.poolFor({...payload,date:'2026-01-06'},'800001'),undefined)
+  assert.equal(context.poolFor({...payload,end:'1405'},'800001'),undefined)
+})
+
+test('网页导航列出四个页面并指向当前数据区', t => {
   const dir = mkdtempSync(join(tmpdir(), 'jygs-page-'))
   t.after(() => rmSync(dir, { recursive: true }))
   const file = render.renderIndex([], dir, '', {}, { stocks: 0, gaps: [] })
   const html = readFileSync(file, 'utf8')
   const nav = html.match(/<nav[^>]*>([\s\S]*?)<\/nav>/)[1]
-  assert.equal(nav.match(/<a /g).length, 1)
+  assert.equal(nav.match(/<a /g).length, 4)
+  assert.match(nav, /kline\/output\/index.html"[\s\S]*K 线/)
+  assert.match(nav, /dhq\/output\/index.html"[\s\S]*大红球/)
+  assert.match(nav, /href="\.\.\/\.\.\/kph\/output\/index.html"[\s\S]*开盘红/)
   assert.match(nav, /href="#jygs" aria-current="page"[\s\S]*韭研公社/)
   assert.match(html, /<main [^>]*id="jygs"/)
   assert.match(html, /id="weeklyTab"/)
   assert.match(html, /<td colspan="7"><div class="analysisBody"/)
   assert.match(html, /\.analysisBody:not\(\.complete\)\{max-height:6lh;overflow:clip/)
   assert.match(html, /onclick="toggleArticle\(this\)">展开全文/)
+})
+
+test('开盘红页面独立渲染，保留负数强度并安全嵌入来源文本', () => {
+  const html = renderKph([{payload:{date:'2025-01-03',kind:'boards',
+    boards:[{rank:1,id:'800000',name:'示例</script>',strength:-16,change_pct:0.2}]}}])
+  assert.match(html, /href="#kph" aria-current="page"/)
+  assert.match(html, /"strength":-16/)
+  assert.match(html, /题材库/)
+  assert.doesNotMatch(html, /示例<\/script>|manualUpdate|lookupDay|localPage/)
+})
+
+test('开盘红区分部分股票池、未获取和时间轴领涨股', () => {
+  const context = {document:{addEventListener(){},getElementById(){return {}}},
+    time:String, esc:value=>String(value).replaceAll('<','&lt;')}
+  runInNewContext(readFileSync(new URL('../frontend/datasets/kph/boards.js', import.meta.url),'utf8'),context)
+  const pool = context.stockPool({stock_status:'screenshot_partial',
+    stocks:[{rank:1,name:'示例',code:null,rank_tag:'龙一',change_pct:0}]})
+  assert.match(pool,/截图仅显示部分股票/)
+  assert.match(pool,/龙一/)
+  assert.doesNotMatch(pool,/null|undefined/)
+  assert.match(context.stockPool({stock_status:'unavailable_1020'}),/1020/)
+  assert.match(context.stockPool({}),/该版本未收录/)
+  const stock = {rank:1,name:'虚构甲',code:'000001',sector:'示例',categories:'示例、分支乙',rank_tag:'龙一',limit_tag:'首板'}
+  const current = context.stockPool({stock_status:'ok',stock_total:40,
+    stock_window:{start:'0925',end:'1305'},stocks:[stock]})
+  assert.match(current,/40 只/)
+  assert.match(current,/前 1 只/)
+  assert.match(current,/09:25 – 13:05/)
+  assert.match(current,/示例、分支乙/)
+  assert.equal(context.poolMatches(stock,'分支乙','首板'),true)
+  assert.equal(context.poolMatches(stock,'000001','龙二'),false)
+  const entry = context.eventCard({is_boom:1,reason:'<标题>',strength:-2,limit_up_count:0,
+    leaders:[{name:'示例',code:'000001',source_zf:'999'}]})
+  assert.match(entry,/爆发.*|<strong>爆发/)
+  assert.match(entry,/&lt;标题>/)
+  assert.match(entry,/000001/)
+  assert.doesNotMatch(entry,/999/)
 })
 
 test('板块日览连续跨周跨年，区分休市、缺数据和零涨停', () => {

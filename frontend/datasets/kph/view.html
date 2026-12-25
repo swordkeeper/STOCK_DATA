@@ -1,0 +1,26 @@
+<header>
+  <div class="identity"><h1>开盘红</h1><span id="mode"></span></div>
+  <div class="selectors"><button id="earlier" aria-label="上一收录日">‹</button><input type="date" id="date" aria-label="交易日期"><button id="later" aria-label="下一收录日">›</button>
+    <button id="refresh">重新获取</button><button id="syncToday">重取今日全榜</button>
+  </div>
+</header>
+<div class="tools">
+  <div class="tabs"><button id="boards">板块强度榜</button><button id="replayTab">分时回放</button><button id="theme">题材库</button></div>
+  <select id="version" aria-label="榜单版本" hidden></select>
+  <input type="search" id="search" aria-label="搜索当前视图">
+</div>
+<section id="playback" hidden>
+  <div class="rangeTop"><output id="window"></output>
+    <button id="morning">上午</button><button id="afternoon">下午</button><button id="latest">全天 / 最新</button>
+    <button id="back" aria-label="结束时间提前五分钟">−5 分</button><button id="forward" aria-label="结束时间推后五分钟">＋5 分</button>
+  </div>
+  <div id="track"><input id="from" type="range" step="5" min="0" max="245" value="0" aria-label="开始时间"><input id="until" type="range" step="5" min="0" max="245" value="245" aria-label="结束时间"></div>
+  <div class="ticks"><span>09:25</span><span>10:30</span><span>11:30 / 13:00</span><span>14:00</span><span>15:00</span></div>
+  <input id="savedSlider" type="range" min="0" step="1" aria-label="切换已保存时段" hidden>
+  <div id="saved"></div>
+</section>
+<div id="themeFetch" hidden><input id="topic" placeholder="题材 ID 或关键词" aria-label="题材 ID 或关键词"><button id="findTopic">查询题材</button><span id="matches"></span></div>
+<p id="feedback" role="status"></p>
+<div id="themes"></div>
+<div class="context"><section id="overview"></section><p id="stamp"></p></div>
+<div id="result"></div>

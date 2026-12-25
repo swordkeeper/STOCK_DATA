@@ -7,6 +7,12 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .brand{padding:0 10px;font-size:21px;font-weight:700;letter-spacing:-.6px}
 .brand svg{width:26px;height:26px;color:var(--accent);stroke:none;fill:currentColor}
 nav{margin-top:48px}
+nav a+a{margin-top:5px}
+@media(max-width:640px){
+ .rail{flex-wrap:wrap;gap:12px}
+ .rail nav{width:100%;justify-content:space-between}
+ .rail nav a{font-size:13px;padding:8px 5px}
+}
 h2{font-size:12px;color:var(--dim);font-weight:500;margin:0 13px 13px}
 nav a{color:var(--text);padding:13px 14px;text-decoration:none;border-radius:9px;font-size:14px}
 nav a:hover{background:var(--panel2)}
@@ -22,8 +28,10 @@ footer strong::before{margin:0}
  body{padding:0}
  .rail{position:static;width:100%;padding:14px;flex-direction:row;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
  .brand{font-size:18px;padding:0}
- nav{margin:0}
- nav a{padding:10px 14px}
+ nav{margin:0;display:flex;gap:4px}
+ nav a{padding:9px;gap:5px}
+ nav a+a{margin:0}
+ nav a::after,nav svg{display:none}
  h2,footer{display:none}
  .wrap{padding:20px 14px}
 

@@ -21,8 +21,14 @@ async function start() {
     }
     try {
       if (req.headers.host !== host) return send(403,{})
-      if (req.url.startsWith('/datasets/')) return datasetApi.emit('request',req,res)
-      if (req.method==='GET' && ['/','/index.html'].includes(req.url)) {
+      if (req.url.startsWith('/datasets/') || req.url.startsWith('/dhq/output/') || req.url.startsWith('/kline/output/')) return datasetApi.emit('request',req,res)
+      if (req.method==='GET' && req.url==='/kph/output/index.html') {
+        const {localPage} = await import('../../../../frontend/datasets/kph/index.js')
+        const html = await localPage()
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
+        return res.end(html)
+      }
+      if (req.method==='GET' && ['/','/index.html','/jygs/output/index.html'].includes(req.url)) {
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'})
         return res.end(fs.readFileSync(index))
       }
