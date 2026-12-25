@@ -1,0 +1,4 @@
+[
+  {"instrument_id":"DEMO:001","trade_date":"2025-01-02","close":12.34,"currency":"CNY"},
+  {"instrument_id":"DEMO:001","trade_date":"2025-01-03","close":12.50,"currency":"CNY"}
+]

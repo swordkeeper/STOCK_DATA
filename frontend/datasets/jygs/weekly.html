@@ -1,0 +1,14 @@
+<section id="weekly" hidden aria-label="板块日览">
+  <section class="trend" aria-label="板块涨停家数走势">
+    <div class="trendHead">
+      <strong>板块涨停家数</strong>
+      <select id="addLine" aria-label="添加对比板块"></select>
+      <button class="btn" id="resetLines">恢复前四</button>
+    </div>
+    <div id="lineKeys"></div>
+    <div class="plotScroll"><div id="plot"></div></div>
+    <div class="trendNote">单击曲线锁定高亮，双击单独查看，再双击返回对比 · 标记代表当日家数，已收录日无记录记为 0，缺数据处断线</div>
+  </section>
+  <div class="weekLegend">在下方滚轮向下显示更多天，向上放宽列 · 按住 Shift 滚动平移日期 · 按涨停家数降序，同板块按代码去重</div>
+  <div class="weekScroll"><div id="weeks"></div></div>
+</section>

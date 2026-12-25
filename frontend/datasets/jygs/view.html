@@ -1,0 +1,43 @@
+<div class="top">
+    <div>
+      <h1>韭研公社</h1>
+      <div class="sub" id="viewHint">异动复盘　·　点击股票名称查看原文</div>
+    </div>
+    <div class="right datewrap">
+      <button class="datebtn" id="prev" onclick="stepDay(1)" aria-label="前一交易日">‹</button>
+      <button class="datebtn" id="dateBtn" onclick="togglePop(event)">
+        <span class="cal-ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span><span class="bg-d" id="curDateTxt"></span><span class="cal-ic">▾</span>
+      </button>
+      <button class="datebtn" id="next" onclick="stepDay(-1)" aria-label="后一交易日">›</button>
+      <div class="pop hide" id="pop"></div>
+    </div>
+  </div>
+  <div class="storage"><div><div id="fresh"></div><div id="notice" role="status"></div></div>
+  <button class="btn" id="update" onclick="manualUpdate()" hidden>更新至最新</button></div>
+  <div class="switcher">
+    <div class="segments" aria-label="展示方式" role="group">
+      <button id="dailyTab" aria-pressed="true" onclick="changeView(false)">异动复盘</button>
+      <button id="weeklyTab" aria-pressed="false" onclick="changeView(true)">板块日览</button>
+    </div>
+    <div id="weekOptions" hidden>
+      <div class="segments" role="group" aria-label="调整显示天数">
+        <button id="fewerDays" onclick="zoomDays(-1)" aria-label="减少天数，放宽列">−</button>
+        <output id="dayCount"></output>
+        <button id="moreDays" onclick="zoomDays(1)" aria-label="增加天数，缩窄列">＋</button>
+      </div>
+    </div>
+  </div>
+  <div id="daily">
+  <div class="bar">
+    <div class="stat" id="stat"></div>
+  </div>
+  <div class="toolbar">
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="搜索当日记录" type="search" id="query" placeholder="搜索当日股票、代码或解析" oninput="render()"></label>
+    <select id="sector" aria-label="筛选题材" onchange="render()"></select>
+    <div class="acts">
+      <button class="btn" id="textBtn" onclick="toggleText()">展开解析</button>
+      <button class="btn" id="btnAll" onclick="toggleAll()">一键收起</button>
+    </div>
+  </div>
+  <div id="main"></div>
+  </div>
